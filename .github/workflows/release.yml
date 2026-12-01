@@ -42,7 +42,16 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        shell: bash
+        run: |
+          set -o pipefail
+          if pnpm install --frozen-lockfile 2>&1 | tee install.log; then
+            echo "install ok"
+          else
+            echo "===== INSTALL FAILED ====="
+            tail -n 40 install.log | tr -d '\r' | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
 
       - name: Build main + renderer
         run: |
