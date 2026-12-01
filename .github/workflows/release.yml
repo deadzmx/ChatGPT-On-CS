@@ -67,7 +67,18 @@ jobs:
           pnpm run build:renderer
 
       - name: Package with electron-builder
-        run: pnpm exec electron-builder build --${{ matrix.platform }} -c.npmRebuild=false --publish never
+        shell: bash
+        run: |
+          set -o pipefail
+          if pnpm exec electron-builder build --${{ matrix.platform }} -c.npmRebuild=false --publish never > pack.log 2>&1; then
+            echo "package ok"
+            tail -n 15 pack.log
+          else
+            echo "===== PACKAGE FAILED ====="
+            grep -nE '⨯|Error|error|cannot|failed' pack.log | tail -n 5 | tr -d '\r' | while IFS= read -r l; do echo "::error::PACK: $l"; done
+            base64 -w0 pack.log | fold -w 30000 | awk '{print "::error::CHUNK" NR "::" $0}' | head -n 9
+            exit 1
+          fi
 
       - name: List artifacts
         shell: bash
