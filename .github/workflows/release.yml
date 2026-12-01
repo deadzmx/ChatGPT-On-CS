@@ -1,6 +1,6 @@
 name: Release
 
-# 打 tag（v1.4.5）或手动触发时，构建 Windows / macOS 安装包并上传到 GitHub Release。
+# 打 tag（v1.4.5）或手动触发：构建安装包并挂到同名 GitHub Release。
 on:
   push:
     tags:
@@ -26,6 +26,7 @@ jobs:
           - os: macos-latest
             platform: mac
     runs-on: ${{ matrix.os }}
+    # macOS runner 经常排队，mac 失败不阻塞 Windows 发布
     continue-on-error: ${{ matrix.platform == 'mac' }}
     env:
       CI: 'true'
@@ -55,9 +56,8 @@ jobs:
             ls -l node_modules/sqlite3/lib/binding/*/node_sqlite3.node
           else
             echo "===== APP NATIVE DEPS FAILED ====="
-            summary=$(grep -nE 'ERR|error|ELIFECYCLE|gyp|Command failed' ../appdeps.log | tail -n 6 | tr '\n' ' | ')
-            echo "::error::APPDEP SUMMARY: $summary"
-            tail -n 200 ../appdeps.log | tr -d '\r' >> "$GITHUB_STEP_SUMMARY"
+            grep -nE 'ERR|error|ELIFECYCLE|gyp|Command failed' ../appdeps.log | tail -n 6 | tr -d '\r' | while IFS= read -r l; do echo "::error::APPDEP: $l"; done
+            base64 -w0 ../appdeps.log | fold -w 30000 | awk '{print "::error::CHUNK" NR "::" $0}' | head -n 9
             exit 1
           fi
 
@@ -72,7 +72,7 @@ jobs:
           set -o pipefail
           if pnpm exec electron-builder build --${{ matrix.platform }} -c.npmRebuild=false --publish never > pack.log 2>&1; then
             echo "package ok"
-            tail -n 15 pack.log
+            ls -lh release/build
           else
             echo "===== PACKAGE FAILED ====="
             grep -nE '⨯|Error|error|cannot|failed' pack.log | tail -n 5 | tr -d '\r' | while IFS= read -r l; do echo "::error::PACK: $l"; done
@@ -80,11 +80,8 @@ jobs:
             exit 1
           fi
 
-      - name: List artifacts
-        shell: bash
-        run: ls -lh release/build || true
-
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ${{ matrix.platform }}-artifacts
           if-no-files-found: warn
@@ -95,23 +92,15 @@ jobs:
             release/build/*.blockmap
             release/build/latest*.yml
 
-  release:
-    name: publish-release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
+      - name: Attach artifacts to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
         with:
-          path: dist
-          merge-multiple: true
-
-      - name: Show collected files
-        run: find dist -type f | sort
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: dist/**
+          files: |
+            release/build/*.exe
+            release/build/*.dmg
+            release/build/*.zip
+            release/build/*.blockmap
+            release/build/latest*.yml
           generate_release_notes: true
-          draft: false
           fail_on_unmatched_files: false
