@@ -22,7 +22,7 @@ nsis:
   shortcutName: 懒人客服
   uninstallDisplayName: ChatGPT-On-CS
   deleteAppDataOnUninstall: true
-  artifactName: "${productName} ${version}.${ext}"
+  artifactName: "ChatGPT-On-CS-${version}-setup.${ext}"
 directories:
   app: release/app
   buildResources: assets
