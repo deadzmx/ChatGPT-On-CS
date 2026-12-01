@@ -12,7 +12,6 @@ import {
 import { AddIcon } from '@chakra-ui/icons';
 import InstanceCardComponent from './InstanceCardComponent';
 import { useAppManager } from './AppManagerContext';
-import { trackButtonClick } from '../../../common/services/analytics';
 
 const InstanceListComponent = () => {
   const {
@@ -37,7 +36,6 @@ const InstanceListComponent = () => {
 
   const handleAddTaskWrapper = async () => {
     try {
-      trackButtonClick(`add_task_${selectedAppId || ''}`);
       await handleAddTask();
     } catch (error) {
       toast({

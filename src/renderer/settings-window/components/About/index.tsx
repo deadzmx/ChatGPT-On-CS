@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Button,
@@ -17,7 +17,6 @@ import {
 import PageContainer from '../../../common/components/PageContainer';
 import Markdown from '../../../common/components/Markdown';
 import { getVersionInfo } from '../../../common/services/system/controller';
-import { trackPageView } from '../../../common/services/analytics';
 
 const AboutPage: React.FC = () => {
   const toast = useToast();
@@ -55,10 +54,6 @@ const AboutPage: React.FC = () => {
       window.electron.ipcRenderer.sendMessage('open-url', latestVersion.url);
     }
   };
-
-  useEffect(() => {
-    trackPageView('AboutPage');
-  }, []);
 
   return (
     <PageContainer>

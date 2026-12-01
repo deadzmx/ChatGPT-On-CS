@@ -26,7 +26,6 @@ import LLMSettings from './components/LLMSettings';
 import PluginPage from './pages/Plugin';
 import PluginEditPage from './pages/PluginEdit';
 import AboutPage from './components/About';
-import { trackPageView } from '../common/services/analytics';
 import {
   checkConfigActive,
   activeConfig,
@@ -59,10 +58,6 @@ const App = () => {
   const toast = useToast();
   const [isActive, setIsActive] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
-
-  useEffect(() => {
-    trackPageView('Settings');
-  }, []);
 
   // 打印当前的 url
   // console.log('current url:', window.location.href);

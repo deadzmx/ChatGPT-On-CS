@@ -35,7 +35,6 @@ import {
   getPlatformList,
   exportMessageExcel,
 } from '../../../common/services/platform/controller';
-import { trackPageView } from '../../../common/services/analytics';
 import MessageModal from '../MessageModal';
 import DisplayContextModal from '../DisplayContextModal';
 
@@ -61,10 +60,6 @@ const SessionHistory = () => {
   const [currentPage, setCurrentPage] = useState(0);
   const [updated, setUpdated] = useState(false);
   const itemsPerPage = 12; // 每一页显示的条数
-
-  useEffect(() => {
-    trackPageView('ChatSessionsTable');
-  }, []);
 
   useEffect(() => {
     const fetchSessions = async () => {
