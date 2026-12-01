@@ -2,8 +2,12 @@ const fs = require('fs');
 const path = require('path');
 
 module.exports = async function (params) {
-  // Assuming 'locales' directory is directly inside the app output directory
+  // locales 目录只在 Windows/Linux 产物里存在；macOS 上直接跳过，避免打包日志刷 ENOENT
   const localesDir = path.join(params.appOutDir, 'locales');
+
+  if (!fs.existsSync(localesDir)) {
+    return;
+  }
 
   try {
     const files = await fs.promises.readdir(localesDir);

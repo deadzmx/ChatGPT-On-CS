@@ -45,19 +45,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Rebuild native deps for Electron
+      - name: Install app native deps (napi prebuilt)
         shell: bash
+        working-directory: release/app
         run: |
           set -o pipefail
-          if pnpm exec electron-builder install-app-deps > rebuild.log 2>&1; then
-            echo "rebuild ok"
-            tail -n 12 rebuild.log
+          if npm install --no-audit --no-fund > ../appdeps.log 2>&1 && npm rebuild sqlite3 >> ../appdeps.log 2>&1; then
+            echo "app deps ok"
+            ls -l node_modules/sqlite3/lib/binding/*/node_sqlite3.node
           else
-            echo "===== NATIVE REBUILD FAILED ====="
-            summary=$(grep -nE 'ERR|error:|ELIFECYCLE|gyp ERR|Command failed' rebuild.log | tail -n 6 | tr '\n' ' | ')
-            echo "::error::REBUILD SUMMARY: $summary"
-            url=$(curl -s --max-time 20 --data-binary @rebuild.log https://paste.rs/ || true)
-            echo "::error::FULL LOG: $url"
+            echo "===== APP NATIVE DEPS FAILED ====="
+            summary=$(grep -nE 'ERR|error|ELIFECYCLE|gyp|Command failed' ../appdeps.log | tail -n 6 | tr '\n' ' | ')
+            echo "::error::APPDEP SUMMARY: $summary"
+            tail -n 200 ../appdeps.log | tr -d '\r' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
@@ -67,7 +67,7 @@ jobs:
           pnpm run build:renderer
 
       - name: Package with electron-builder
-        run: pnpm exec electron-builder build --${{ matrix.platform }} --publish never
+        run: pnpm exec electron-builder build --${{ matrix.platform }} -c.npmRebuild=false --publish never
 
       - name: List artifacts
         shell: bash
