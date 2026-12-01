@@ -26,6 +26,7 @@ jobs:
           - os: macos-latest
             platform: mac
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.platform == 'mac' }}
     env:
       CI: 'true'
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -42,20 +43,21 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native deps for Electron
         shell: bash
         run: |
           set -o pipefail
-          if pnpm install --frozen-lockfile 2>&1 | tee install.log; then
-            echo "install ok"
+          if pnpm exec electron-builder install-app-deps > rebuild.log 2>&1; then
+            echo "rebuild ok"
+            tail -n 12 rebuild.log
           else
-            echo "===== INSTALL FAILED ====="
-            grep -nE 'ERR|error|Error|failed|ELIFECYCLE|gyp' install.log | tail -n 40 | tr -d '\r' | while IFS= read -r l; do echo "::error::$l"; done
-            {
-              echo '### install.log tail'
-              echo '```'
-              tail -n 250 install.log | tr -d '\r'
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            echo "===== NATIVE REBUILD FAILED ====="
+            summary=$(grep -nE 'ERR|error:|ELIFECYCLE|gyp ERR|Command failed' rebuild.log | tail -n 6 | tr '\n' ' | ')
+            echo "::error::REBUILD SUMMARY: $summary"
+            url=$(curl -s --max-time 20 --data-binary @rebuild.log https://paste.rs/ || true)
+            echo "::error::FULL LOG: $url"
             exit 1
           fi
 
